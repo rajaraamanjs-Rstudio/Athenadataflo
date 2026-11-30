@@ -469,6 +469,8 @@
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && modal && modal.classList.contains('open')) hideVideo(); });
 
       // Enquiry form → Google Sheet (Apps Script web app)
+      // Spam guard: proves the form was sent from a real page visit (checked by the Apps Script).
+      const pageStart=performance.now();const sig=s=>{let h=5381;for(const c of s+'|athenadataflo')h=((h<<5)+h+c.charCodeAt(0))|0;return(h>>>0).toString(36);};const guard=p=>{const e=String(Math.round(performance.now()-pageStart));p.set('_e',e);p.set('_k',sig(e));return p;};
       const form = document.getElementById('enquiryForm');
       const status = document.getElementById('formStatus');
       const prefill = new URLSearchParams(location.search).get('interest');
@@ -484,7 +486,7 @@
           btn.textContent = 'Sending…';
           status.className = 'form-status';
           try {
-            const res = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+            const res = await fetch(form.action, { method: 'POST', body: guard(new URLSearchParams(new FormData(form))) });
             const out = await res.json();
             if (!out.ok) throw new Error('Rejected');
             form.reset();
